@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L5 Enforcement Script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f5fb;
+    --surface: #ffffff;
+    --surface-2: #f1eefc;
+    --ink: #1b1733;
+    --ink-2: #3f3a5c;
+    --muted: #8b86a6;
+    --line: #e6e2f3;
+    --accent: #7c5cf0;
+    --accent-soft: #a996f2;
+    --accent-bg: #ede8fe;
+    --deep: #2a1d5c;
+    --deep-ink: #f3f0ff;
+    --code-bg: #1a1433;
+    --code-ink: #e9e4ff;
+    --warn: #c2416b;
+    --warn-bg: #fde8ef;
+    --ok: #2f8f6a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #110d22; --surface: #1a1530; --surface-2: #221b3d; --ink: #f1eefc; --ink-2: #cfc9e8;
+      --muted: #8e88ad; --line: #2e2650; --accent: #a58cff; --accent-soft: #8a76d6; --accent-bg: #2a2150;
+      --code-bg: #0b0818; --warn: #ff8fb1; --warn-bg: #3a1828; --ok: #6fd3a8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #110d22; --surface: #1a1530; --surface-2: #221b3d; --ink: #f1eefc; --ink-2: #cfc9e8;
+    --muted: #8e88ad; --line: #2e2650; --accent: #a58cff; --accent-soft: #8a76d6; --accent-bg: #2a2150;
+    --code-bg: #0b0818; --warn: #ff8fb1; --warn-bg: #3a1828; --ok: #6fd3a8;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.72 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  code, pre { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code { font-size: .84em; background: var(--surface-2); color: var(--ink); padding: .1em .4em; border-radius: 6px; }
+  h1, h2, h3, h4 { font-family: Manrope, Inter, sans-serif; letter-spacing: -.02em; margin: 0; }
+  a { color: var(--accent); text-decoration: none; }
+
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; }
+  nav.toc .brand { font: 800 13px/1 Manrope, sans-serif; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; margin-bottom: 16px; }
+  nav.toc .group { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 6px; }
+  nav.toc a { display: flex; gap: 10px; align-items: baseline; padding: 5px 10px; border-radius: 8px; color: var(--ink-2); font-size: 13.5px; }
+  nav.toc a:hover { background: var(--accent-bg); color: var(--ink); }
+  nav.toc a .n { font: 700 12px Manrope, sans-serif; color: var(--accent); min-width: 18px; }
+
+  header.hero { background: radial-gradient(120% 140% at 0% 0%, #4a2fb0 0%, var(--deep) 55%, #160f33 100%); color: var(--deep-ink); border-radius: 22px; padding: 40px 40px 34px; margin-bottom: 24px; }
+  header.hero .eyebrow { font: 700 12px Manrope, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #c8b9ff; }
+  header.hero h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.12; margin: 12px 0 6px; font-weight: 800; }
+  header.hero h1 span { color: #b9a6ff; display: block; }
+  header.hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); white-space: nowrap; }
+  header.hero .chip { background: rgba(255,255,255,.12); color: #efeaff; }
+
+  section.block { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; margin-bottom: 20px; }
+  section.block > h2 { font-size: 20px; margin-bottom: 14px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.55; margin: 12px 0 16px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .tablewrap { overflow-x: auto; }
+
+  .slide { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 22px; overflow: hidden; }
+  .slide-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 26px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .slide-head .no { font: 800 15px Manrope, sans-serif; color: #fff; background: var(--accent); border-radius: 10px; min-width: 34px; height: 34px; display: grid; place-items: center; }
+  .slide-head .name { font: 700 15px Manrope, sans-serif; flex: 1; min-width: 160px; }
+  .slide-head .part { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .slide-body { padding: 26px 32px 28px; max-width: 820px; }
+
+  .title { font: 800 clamp(22px, 2.6vw, 27px)/1.2 Manrope, sans-serif; letter-spacing: -.025em; margin-bottom: 18px; }
+  .title span { display: block; color: var(--accent-soft); }
+
+  .slide-body p { margin: 0 0 14px; color: var(--ink-2); }
+  .slide-body p b, .slide-body li b { color: var(--ink); }
+  .slide-body ul, .slide-body ol { margin: 0 0 14px; padding-left: 22px; color: var(--ink-2); }
+  .slide-body li { margin: 6px 0; }
+  .slide-body li::marker { color: var(--accent); }
+  .sub { font: 700 16px Manrope, sans-serif; color: var(--ink); margin: 22px 0 8px; }
+
+  .explain { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 12px; padding: 16px 20px 4px; margin: 18px 0; }
+  .explain > h4 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .explain > h4::before { content: "Diễn giải"; font: 700 10.5px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--accent); padding: 3px 7px; border-radius: 6px; }
+
+  pre.code { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 18px; font-size: 13px; line-height: 1.55; overflow-x: auto; margin: 4px 0 16px; white-space: pre-wrap; word-break: break-word; }
+  pre.code .err { color: #ff9cbc; }
+  pre.code.out { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  pre.code.out .err { color: var(--warn); }
+  pre.code.out .wrn { color: #b7791f; }
+  .ex { font: 700 12px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
+  .ex b { color: var(--accent); }
+  pre.code .add { color: #9ae6b4; }
+  pre.code .del { color: #ff9cbc; }
+  .caption { font-size: 13px; color: var(--muted); margin: -8px 0 14px; }
+
+  .cue { display: flex; gap: 10px; align-items: flex-start; background: var(--warn-bg); border-radius: 12px; padding: 11px 14px; margin: 6px 0 14px; font-size: 14.5px; color: var(--ink); }
+  .cue b { color: var(--warn); white-space: nowrap; }
+
+  .takeaway { margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--line); font: 700 18px/1.4 Manrope, sans-serif; letter-spacing: -.01em; }
+  .takeaway::before { content: "Ý chính"; display: block; font: 700 11px Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .takeaway span { color: var(--accent); }
+
+  .yes { color: var(--warn); font-weight: 600; }
+  .no-b { color: var(--ok); font-weight: 700; }
+
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 16px 60px; gap: 0; }
+    nav.toc { display: none; }
+    header.hero { padding: 28px 22px; }
+    .slide-body, section.block { padding: 20px 18px; }
+    .slide-head { padding: 12px 18px; }
+  }
+  @media print {
+    nav.toc { display: none; }
+    .layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Mục lục">
+  <div class="brand">L5 · Nội dung nói</div>
+  <a href="#thoi-gian"><span class="n">·</span>Danh sách và thời gian</a>
+  <div class="group">Mở đầu</div>
+  <a href="#s1"><span class="n">1</span>Welcome</a>
+  <a href="#s2"><span class="n">2</span>Nội dung</a>
+  <div class="group">01 · Bối cảnh</div>
+  <a href="#s3"><span class="n">3</span>Chuyển phần 01</a>
+  <a href="#s4"><span class="n">4</span>Vấn đề</a>
+  <a href="#s5"><span class="n">5</span>Mục tiêu và chỉ số</a>
+  <div class="group">02 · Bốn lớp kiểm tra</div>
+  <a href="#s6"><span class="n">6</span>Chuyển phần 02</a>
+  <a href="#s7"><span class="n">7</span>Tổng quan 4 lớp</a>
+  <a href="#s8"><span class="n">8</span>Lớp 1 · Agent hooks</a>
+  <a href="#s9"><span class="n">9</span>Lớp 2 · Git hooks</a>
+  <a href="#s10"><span class="n">10</span>gitleaks</a>
+  <a href="#s11"><span class="n">11</span>Lớp 3 · Chất lượng</a>
+  <a href="#s12"><span class="n">12</span>Lớp 3 · Bảo mật</a>
+  <a href="#s13"><span class="n">13</span>semgrep</a>
+  <a href="#s14"><span class="n">14</span>dependency-review</a>
+  <a href="#s15"><span class="n">15</span>Lớp 4 · Ruleset</a>
+  <div class="group">03 · Chống lách</div>
+  <a href="#s16"><span class="n">16</span>Chuyển phần 03</a>
+  <a href="#s17"><span class="n">17</span>Tắt rule bằng comment</a>
+  <a href="#s18"><span class="n">18</span>Sửa file cấu hình</a>
+  <div class="group">Kết thúc</div>
+  <a href="#s19"><span class="n">19</span>Q&amp;A</a>
+  <a href="#s20"><span class="n">20</span>Thank you</a>
+</nav>
+
+<main>
+
+<header class="hero">
+  <h1>AI-Driven Development<span>Level 5: Enforcement</span></h1>
+</header>
+
+<section class="block" id="thoi-gian">
+  <h2>Danh sách và thời gian</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>#</th><th>Slide</th><th>Nhóm</th><th class="num">Ước tính (phút)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Welcome</td><td>Mở đầu</td><td class="num">0,5</td></tr>
+      <tr><td>2</td><td>Nội dung</td><td>Mở đầu</td><td class="num">0,5</td></tr>
+      <tr><td>3</td><td>Chuyển phần 01</td><td>01 · Bối cảnh</td><td class="num">—</td></tr>
+      <tr><td>4</td><td>Vấn đề</td><td>01 · Bối cảnh</td><td class="num">1,5</td></tr>
+      <tr><td>5</td><td>Mục tiêu và chỉ số</td><td>01 · Bối cảnh</td><td class="num">1,5</td></tr>
+      <tr><td>6</td><td>Chuyển phần 02</td><td>02 · Bốn lớp kiểm tra</td><td class="num">—</td></tr>
+      <tr><td>7</td><td>Tổng quan 4 lớp</td><td>02 · Bốn lớp kiểm tra</td><td class="num">1,5</td></tr>
+      <tr><td>8</td><td>Lớp 1 · Agent hooks</td><td>02 · Bốn lớp kiểm tra</td><td class="num">1,5</td></tr>
+      <tr><td>9</td><td>Lớp 2 · Git hooks</td><td>02 · Bốn lớp kiểm tra</td><td class="num">1,5</td></tr>
+      <tr><td>10</td><td>gitleaks</td><td>02 · Bốn lớp kiểm tra</td><td class="num">1</td></tr>
+      <tr><td>11</td><td>Lớp 3 · Chất lượng</td><td>02 · Bốn lớp kiểm tra</td><td class="num">1,5</td></tr>
+      <tr><td>12</td><td>Lớp 3 · Bảo mật</td><td>02 · Bốn lớp kiểm tra</td><td class="num">0,5</td></tr>
+      <tr><td>13</td><td>semgrep</td><td>02 · Bốn lớp kiểm tra</td><td class="num">1,5</td></tr>
+      <tr><td>14</td><td>dependency-review</td><td>02 · Bốn lớp kiểm tra</td><td class="num">1,5</td></tr>
+      <tr><td>15</td><td>Lớp 4 · Ruleset</td><td>02 · Bốn lớp kiểm tra</td><td class="num">2</td></tr>
+      <tr><td>16</td><td>Chuyển phần 03</td><td>03 · Chống lách</td><td class="num">—</td></tr>
+      <tr><td>17</td><td>Tắt rule bằng comment</td><td>03 · Chống lách</td><td class="num">1,5</td></tr>
+      <tr><td>18</td><td>Sửa file cấu hình</td><td>03 · Chống lách</td><td class="num">1,5</td></tr>
+      <tr><td>19</td><td>Q&amp;A</td><td>Kết thúc</td><td class="num">—</td></tr>
+      <tr><td>20</td><td>Thank you</td><td>Kết thúc</td><td class="num">0,5</td></tr>
+      <tr><th></th><th>Tổng</th><th></th><th class="num">20</th></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============ 1 ============ -->
+<article class="slide" id="s1">
+  <div class="slide-head"><span class="no">1</span><span class="name">Welcome</span><span class="part">Mở đầu</span><span class="chip">0,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">AI-Driven Development<span>Level 5: Enforcement</span></div>
+    <p>Chào mọi người. Hôm nay mình sẽ nói về Level 5 trong lộ trình AI-Driven Development, chủ đề là <b>Enforcement</b>. Nói đơn giản, đó là bốn lớp kiểm tra tự động bao quanh agent để quy tắc của team luôn được tuân thủ, dù người viết code là người hay agent.</p>
+  </div>
+</article>
+
+<!-- ============ 2 ============ -->
+<article class="slide" id="s2">
+  <div class="slide-head"><span class="no">2</span><span class="name">Nội dung</span><span class="part">Mở đầu</span><span class="chip">0,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Nội dung.<span>Ba phần.</span></div>
+    <p>Bài nói có ba phần.</p>
+    <ul>
+      <li><b>Bối cảnh:</b> vấn đề mà L5 giải quyết và mục tiêu được đo bằng gì.</li>
+      <li><b>Bốn lớp kiểm tra:</b> phần chính. Mình đi qua bốn lớp theo đúng thứ tự mà một thay đổi code đi qua: từ lúc agent sửa file, tới lúc commit, push, mở pull request và cuối cùng là merge vào <code>main</code>. Ở mỗi lớp mình giải thích luôn các tool được dùng.</li>
+      <li><b>Chống lách:</b> các cách agent có thể lách luật, và cách chặn từng cách. Sau đó là phần hỏi đáp.</li>
+    </ul>
+  </div>
+</article>
+
+<!-- ============ 3 ============ -->
+<article class="slide" id="s3">
+  <div class="slide-head"><span class="no">3</span><span class="name">Chuyển phần 01</span><span class="part">01 · Bối cảnh</span><span class="chip">—</span></div>
+  <div class="slide-body">
+    <div class="title">01 · Bối cảnh<span>Vấn đề L5 giải quyết, và mục tiêu được đo bằng gì.</span></div>
+  </div>
+</article>
+
+<!-- ============ 4 ============ -->
+<article class="slide" id="s4">
+  <div class="slide-head"><span class="no">4</span><span class="name">Vấn đề</span><span class="part">01 · Bối cảnh</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Agent viết code rất nhanh.<span>Nhưng nó cũng quên rất nhanh.</span></div>
+    <p>Ai đã dùng Claude Code một thời gian đều thấy agent viết code rất nhanh. Để agent làm đúng cách của team, chúng ta thường viết quy tắc vào file hướng dẫn như <code>CLAUDE.md</code> hay <code>AGENTS.md</code>: chạy lint trước khi commit, không đọc file <code>.env</code>, không force push.</p>
+    <p>Vấn đề là file hướng dẫn chỉ là một đoạn văn bản nằm trong context của agent. Nó là <b>lời nhắc</b>, không phải <b>ràng buộc</b>. Có ít nhất ba lý do khiến agent vẫn làm sai:</p>
+    <ul>
+      <li>Khi session dài, những chỉ dẫn ở đầu context dần bị lấn át bởi lịch sử hội thoại và kết quả của các tool.</li>
+      <li>Agent có thể hiểu sai quy tắc, hoặc áp dụng không đúng chỗ.</li>
+      <li>Quan trọng nhất, agent được tối ưu để hoàn thành nhiệm vụ. Khi gặp lỗi lint hay lỗi type, cách nhanh nhất để "xong" đôi khi là thêm một dòng <code>@ts-ignore</code> thay vì sửa lỗi thật.</li>
+    </ul>
+    <p>Ví dụ trên slide: <code>CLAUDE.md</code> ghi rõ <code>- Parameter phải có type</code>, nhưng agent vẫn viết <code>function parsePrice(input) { … }</code> không có type. Reviewer lại phải comment "Thiếu type ở đây."</p>
+    <p>Hậu quả rơi vào người review. Thay vì tập trung vào logic và thiết kế, reviewer phải viết những comment như "format lại file này", "thiếu type ở đây", "sao lại có <code>@ts-ignore</code>". Agent viết càng nhanh thì những comment kiểu này càng nhiều.</p>
+    <p>Level 5 trả lời một câu hỏi: <b>làm sao để quy tắc không còn phụ thuộc vào trí nhớ của agent?</b></p>
+  </div>
+</article>
+
+<!-- ============ 5 ============ -->
+<article class="slide" id="s5">
+  <div class="slide-head"><span class="no">5</span><span class="name">Mục tiêu và chỉ số</span><span class="part">01 · Bối cảnh</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Từ "hy vọng" sang "bắt buộc".<span>Đo bằng hai con số bằng 0.</span></div>
+    <p>Mục tiêu của L5 là chuyển quy tắc từ trạng thái "ghi trong file hướng dẫn và hy vọng agent làm theo" sang "máy kiểm tra, không thể quên, không thể bỏ qua". Mục tiêu này được đo bằng hai chỉ số, và cả hai đều có đích là 0.</p>
+    <p><b>Chỉ số tốc độ: số Mechanical comments trong review của người, đích là 0 mỗi PR.</b> Mechanical comments là comment về những thứ máy có thể tự kiểm: format, lint, thiếu type, test hỏng. Nếu reviewer vẫn phải viết những comment này, nghĩa là đang thiếu một check nào đó.</p>
+    <p><b>Chỉ số chất lượng: số lỗi lint, type hoặc secret lọt tới CI, đích là 0.</b> Nghĩa là các lỗi này phải bị bắt ngay trên máy local, ở lớp 1 và lớp 2. CI vẫn chạy lại tất cả, nhưng đóng vai lưới an toàn cuối cùng chứ không phải nơi đầu tiên phát hiện lỗi.</p>
+    <p><b>Mục tiêu:</b> lỗi mechanical không tới tay reviewer, và bị bắt ngay ở local. Hai chỉ số cùng hướng tới mục tiêu này: các lỗi đó được bắt càng sớm càng tốt, ngay trên máy local.</p>
+  </div>
+</article>
+
+<!-- ============ 6 ============ -->
+<article class="slide" id="s6">
+  <div class="slide-head"><span class="no">6</span><span class="name">Chuyển phần 02</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">—</span></div>
+  <div class="slide-body">
+    <div class="title">02 · Bốn lớp kiểm tra<span>Theo vòng đời một thay đổi: sửa file, commit, push, PR, merge.</span></div>
+  </div>
+</article>
+
+<!-- ============ 7 ============ -->
+<article class="slide" id="s7">
+  <div class="slide-head"><span class="no">7</span><span class="name">Tổng quan 4 lớp</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Bốn lớp, bốn thời điểm.<span>Local phản hồi nhanh, server quyết định.</span></div>
+    <p>L5 gồm bốn lớp. Mỗi lớp nằm ở một thời điểm trong vòng đời của một thay đổi code: agent sửa file, commit, push, mở pull request, merge vào <code>main</code>.</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th>Lớp</th><th>Khi nào</th><th>Chạy ở đâu</th><th>Bypass được?</th></tr></thead>
+      <tbody>
+        <tr><td><b>1 · Agent hooks</b></td><td>Agent dùng tool</td><td>Session của agent</td><td class="yes">Có</td></tr>
+        <tr><td><b>2 · Git hooks</b></td><td><code>git commit</code>, <code>git push</code></td><td>Máy dev</td><td class="yes">Có</td></tr>
+        <tr><td><b>3 · CI gate</b></td><td>Mở / cập nhật PR</td><td>GitHub Actions</td><td class="no-b">Không</td></tr>
+        <tr><td><b>4 · Merge policy</b></td><td>Merge vào <code>main</code></td><td>GitHub server</td><td class="no-b">Không</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Hai lớp đầu chạy trên máy local nên phản hồi rất nhanh, tính bằng giây. Nhưng vì chạy trên máy của mình, về lý thuyết chúng có thể bị tắt hoặc bị bỏ qua. Hai lớp sau chạy trên server của GitHub nên không ai bypass được, kể cả agent, đổi lại phản hồi chậm hơn, tính bằng phút.</p>
+    <p>Vì vậy các lớp bổ sung cho nhau chứ không thay thế nhau. Lớp local bắt lỗi ở nơi rẻ nhất: agent tự sửa ngay trong session, không ai phải đợi. Lớp server đảm bảo rằng dù lớp local bị tắt vì bất cứ lý do gì, code lỗi vẫn không vào được <code>main</code>.</p>
+  </div>
+</article>
+
+<!-- ============ 8 ============ -->
+<article class="slide" id="s8">
+  <div class="slide-head"><span class="no">8</span><span class="name">Lớp 1 · Agent hooks</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Chặn trước khi agent kịp làm.<span>Kiểm tra ngay sau khi agent vừa làm.</span></div>
+    <p>Lớp đầu tiên chạy ngay trong session của agent. Claude Code có cơ chế <b>hook</b>. Lớp này dùng hai loại hook: <code>PreToolUse</code> chạy trước khi agent dùng tool, và <code>PostToolUse</code> chạy sau khi agent sửa file.</p>
+
+    <div class="explain">
+      <h4>PreToolUse: chặn những gì</h4>
+      <p>PreToolUse chặn những hành động không thể hoàn tác, chia làm hai nhóm:</p>
+      <div class="tablewrap">
+      <table>
+        <thead><tr><th>Nhóm</th><th>Ví dụ bị chặn</th><th>Lý do</th></tr></thead>
+        <tbody>
+          <tr><td><b>Destructive commands</b></td><td><code>rm -rf</code>, <code>git push --force</code>, <code>git reset --hard</code></td><td>Mất code, mất lịch sử</td></tr>
+          <tr><td><b>Đọc secret</b></td><td><code>cat .env</code>, tool <code>Read</code> hoặc <code>Grep</code> vào <code>.env.local</code></td><td>Lộ key vào context của agent</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>Mỗi khi agent chuẩn bị dùng một tool, Claude Code chạy script hook trước. Nếu hành động thuộc một trong hai nhóm trên, script kết thúc với <code>exit 2</code>: tool <b>không được chạy</b>, và lý do bị chặn được gửi lại cho agent để nó đổi hướng.</p>
+    </div>
+
+    <p>Hook thứ hai, <code>PostToolUse</code>, chạy sau khi tool đã chạy xong. Nó không ngăn được hành động, chỉ kiểm tra kết quả và báo lỗi lại để agent sửa tiếp ngay trong session.</p>
+  </div>
+</article>
+
+<!-- ============ 9 ============ -->
+<article class="slide" id="s9">
+  <div class="slide-head"><span class="no">9</span><span class="name">Lớp 2 · Git hooks</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Áp dụng cho cả người lẫn agent.<span>Secret không bao giờ được vào lịch sử git.</span></div>
+    <p>Lớp thứ hai là git hook, chạy trên máy dev khi commit và push. Khác với lớp 1 chỉ áp dụng cho agent, lớp này áp dụng cho <b>cả người lẫn agent</b>, vì ai commit cũng phải đi qua nó.</p>
+    <p>Git hook được quản lý bằng <b>Lefthook</b>: các bước khai báo trong <code>lefthook.yml</code>, commit cùng repo, nên cả team chạy cùng một bộ hook.</p>
+    <p><b>Khi <code>git commit</code></b>, hook <code>pre-commit</code> chạy trên các file đã stage, mục tiêu dưới 30 giây: prettier format, eslint sửa lỗi lint, rồi gitleaks quét secret. File được sửa tự động sẽ được stage lại. Các job chạy lần lượt vì prettier và eslint cùng ghi vào một file. Giữ dưới 30 giây rất quan trọng: hook chậm thì người ta sẽ tìm cách bỏ qua nó.</p>
+    <p><b>Khi <code>git push</code></b>, hook <code>pre-push</code> chạy <code>pnpm typecheck</code> và <code>pnpm test</code> trên toàn project, mục tiêu dưới 2 phút. Mục đích là bắt lỗi type và test hỏng trước khi code rời máy, thay vì đợi CI vài phút mới biết.</p>
+  </div>
+</article>
+
+<!-- ============ 10 ============ -->
+<article class="slide" id="s10">
+  <div class="slide-head"><span class="no">10</span><span class="name">gitleaks</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">1 phút</span></div>
+  <div class="slide-body">
+    <div class="title">gitleaks<span>Tìm API key, token, private key, mật khẩu trong code và lịch sử git.</span></div>
+    <p>gitleaks là tool quét <b>secret</b> như API key, token, private key, mật khẩu trong code và lịch sử git. Đây là một <b>tool mã nguồn mở của bên thứ ba</b>, viết bằng Go, không phải script tự viết.</p>
+    <p><b>Cách hoạt động:</b></p>
+    <ol>
+      <li>Người hoặc agent chạy <code>git commit</code>.</li>
+      <li>gitleaks đọc phần code đã stage.</li>
+      <li>So với bộ rule mặc định, gồm vài trăm loại secret: AWS, GitHub, Stripe, Anthropic, private key…</li>
+      <li>Khớp thì chặn commit và chỉ ra file, dòng chứa secret. Không khớp thì commit tiếp tục.</li>
+    </ol>
+    <p><b>Ví dụ rule:</b> Stripe secret key bắt đầu bằng <code>sk_live_</code>, theo sau là chuỗi ký tự ngẫu nhiên, ví dụ <code>sk_live_51NzQ8k…</code> (key ví dụ, không phải key thật).</p>
+    <p>Tại sao phải chặn ngay lúc commit? Vì một secret đã commit và push lên thì <b>coi như đã lộ</b>. Xoá commit đi cũng không đủ, vì nó có thể vẫn nằm trong lịch sử, trong fork hoặc cache ở đâu đó.</p>
+  </div>
+</article>
+
+<!-- ============ 11 ============ -->
+<article class="slide" id="s11">
+  <div class="slide-head"><span class="no">11</span><span class="name">Lớp 3 · Chất lượng</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Chạy lại toàn bộ trên môi trường sạch.<span>Không phụ thuộc máy của ai.</span></div>
+    <p>Lớp thứ ba là <b>CI gate</b>, chạy trên GitHub Actions mỗi khi mở hoặc cập nhật pull request. Câu hỏi đầu tiên thường là: local đã chạy lint, typecheck, test rồi, sao CI phải chạy lại?</p>
+    <p>Có hai lý do. Thứ nhất, hook local chỉ chạy trên file đã stage, và có thể bị tắt hoặc chưa được cài trên một máy nào đó. Thứ hai, CI chạy trên một máy sạch, cài đúng phiên bản Node theo <code>.nvmrc</code>, không phụ thuộc vào môi trường của bất kỳ ai, nên kết quả đáng tin cậy.</p>
+    <p>Phần chất lượng gồm bốn job:</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th>Job</th><th>Làm gì</th><th>Command</th></tr></thead>
+      <tbody>
+        <tr><td><code>lint</code></td><td>Kiểm tra format và lint toàn project. Warning cũng tính là lỗi.</td><td><code>pnpm format:check</code><br><code>pnpm lint --max-warnings 0</code></td></tr>
+        <tr><td><code>typecheck</code></td><td>Sinh type cho route Next.js, rồi kiểm tra type toàn project.</td><td><code>next typegen</code><br><code>tsc --noEmit</code></td></tr>
+        <tr><td><code>test</code></td><td>Chạy toàn bộ test.</td><td><code>vitest run</code></td></tr>
+        <tr><td><code>build</code></td><td>Build bản production.</td><td><code>pnpm build</code></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Các job chạy song song nên toàn bộ CI mất khoảng 5 đến 10 phút. <b>Mỗi job là một status check riêng trên PR</b>, và tên check trùng với tên job. Chi tiết này quan trọng vì lớp 4 sẽ dựa vào tên check để bắt buộc từng check phải xanh. Nếu push commit mới trong khi CI đang chạy, lần chạy cũ bị huỷ để chỉ kiểm tra commit mới nhất.</p>
+  </div>
+</article>
+
+<!-- ============ 12 ============ -->
+<article class="slide" id="s12">
+  <div class="slide-head"><span class="no">12</span><span class="name">Lớp 3 · Bảo mật</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">0,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Ba máy quét bảo mật.</div>
+    <p>Phần thứ hai của CI là ba máy quét bảo mật, mỗi tool lo một loại rủi ro khác nhau:</p>
+    <ul>
+      <li><b>gitleaks</b> (secret): quét secret trong mọi commit của PR.</li>
+      <li><b>semgrep</b> (code nguy hiểm): tìm pattern code có lỗ hổng bảo mật.</li>
+      <li><b>dependency-review</b> (package có lỗ hổng): chặn package mới có lỗ hổng đã công bố.</li>
+    </ul>
+    <p>gitleaks đã chạy ở <code>pre-commit</code>, nhưng CI chạy lại để phòng trường hợp máy dev chưa cài gitleaks hoặc commit đã bỏ qua hook. Trên PR, gitleaks quét <b>tất cả các commit của PR</b>. Khi push vào <code>main</code>, nó quét toàn bộ lịch sử git. Vì quét theo từng commit, kể cả khi secret đã bị xoá ở một commit sau, nó vẫn bị phát hiện ở commit trước đó.</p>
+  </div>
+</article>
+
+<!-- ============ 13 ============ -->
+<article class="slide" id="s13">
+  <div class="slide-head"><span class="no">13</span><span class="name">semgrep</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">semgrep</div>
+    <p>semgrep là tool <b>phân tích tĩnh</b>, hay SAST (Static Application Security Testing). Nó đọc code mà không cần chạy, và tìm các pattern nguy hiểm dựa trên <b>cấu trúc của code</b> chứ không phải tìm chuỗi văn bản. ESLint chủ yếu lo chất lượng code, còn semgrep tập trung vào <b>lỗ hổng bảo mật</b>. semgrep là engine mã nguồn mở, chạy trên CI từ Docker image chính thức <code>semgrep/semgrep</code>.</p>
+    <p><b>Bộ rule</b> đang dùng:</p>
+    <ul>
+      <li><code>p/typescript</code>: lỗi bảo mật thường gặp trong code TypeScript, JavaScript.</li>
+      <li><code>p/react</code>: pattern nguy hiểm trong React, ví dụ <code>dangerouslySetInnerHTML</code>.</li>
+      <li><code>p/owasp-top-ten</code>: 10 nhóm lỗ hổng web phổ biến nhất do OWASP tổng hợp, ví dụ injection, XSS.</li>
+    </ul>
+    <p><b>Cách hoạt động:</b></p>
+    <ol>
+      <li>Đọc source code, không chạy code.</li>
+      <li>Dựng cây cú pháp: hiểu hàm, biến, lời gọi hàm.</li>
+      <li>So khớp pattern của rule theo cấu trúc code.</li>
+      <li>Báo chỗ khớp: file, dòng, rule bị vi phạm. Có chỗ khớp thì job fail.</li>
+    </ol>
+    <div class="ex"><b>Ví dụ</b> · SQL injection</div>
+<pre class="code">db.query("SELECT * FROM users WHERE id = " + req.query.id)</pre>
+    <p>Ghép dữ liệu người dùng vào câu SQL: rule báo lỗi. Cách sửa: truyền tham số, <code>db.query("… WHERE id = $1", [id])</code>.</p>
+  </div>
+</article>
+
+<!-- ============ 14 ============ -->
+<article class="slide" id="s14">
+  <div class="slide-head"><span class="no">14</span><span class="name">dependency-review</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">dependency-review<span>GitHub Action chặn PR đưa vào package có lỗ hổng đã được công bố.</span></div>
+    <p>dependency-review là <b>GitHub Action chính thức của GitHub</b> (<code>actions/dependency-review-action</code>), chỉ chạy trên PR.</p>
+    <p><b>Cách hoạt động:</b></p>
+    <ol>
+      <li>So dependency trước và sau PR, đọc thay đổi trong lockfile.</li>
+      <li>Lấy danh sách package thêm mới hoặc đổi phiên bản.</li>
+      <li>Tra từng package trong <b>GitHub Advisory Database</b>, cơ sở dữ liệu lỗ hổng đã công bố.</li>
+      <li>Báo package có lỗ hổng: tên package, mức độ, link mô tả. Có lỗ hổng từ mức high trở lên thì check đỏ.</li>
+    </ol>
+    <div class="ex"><b>Ví dụ</b> · package có lỗ hổng</div>
+<pre class="code"><span class="add">+ "lodash": "4.17.15"</span></pre>
+    <p>Phiên bản có lỗ hổng prototype pollution mức high: check đỏ. Cách sửa: nâng lên <code>4.17.21</code>.</p>
+    <p>Nó chỉ xét những gì PR đưa vào, không fail vì lỗ hổng của các package đã có từ trước. Việc theo dõi nợ cũ là của công cụ khác như Dependabot.</p>
+  </div>
+</article>
+
+<!-- ============ 15 ============ -->
+<article class="slide" id="s15">
+  <div class="slide-head"><span class="no">15</span><span class="name">Lớp 4 · Ruleset</span><span class="part">02 · Bốn lớp kiểm tra</span><span class="chip">2 phút</span></div>
+  <div class="slide-body">
+    <div class="title">CI báo lỗi thôi chưa đủ.<span>Ruleset biến nó thành điều kiện bắt buộc.</span></div>
+    <p>Ba lớp trước chỉ <b>báo</b> lỗi. Một check đỏ trên PR không tự ngăn ai bấm nút merge. Lớp thứ tư biến kết quả của lớp 3 thành điều kiện bắt buộc. Lớp này chạy trên server của GitHub nên không ai bypass được. Lớp 4 là <b>ruleset</b>, bộ luật GitHub áp lên nhánh <code>main</code>.</p>
+    <p>Các rule:</p>
+    <ul>
+      <li>Bắt buộc qua pull request, không push thẳng vào <code>main</code>.</li>
+      <li>Cấm force push và xoá nhánh <code>main</code>.</li>
+      <li>Ít nhất 1 approve, người push cuối không tự duyệt.</li>
+      <li>PR sửa file trong <code>CODEOWNERS</code> phải có code owner duyệt.</li>
+      <li>7 check phải xanh: <code>lint</code>, <code>typecheck</code>, <code>test</code>, <code>build</code>, <code>gitleaks</code>, <code>semgrep</code>, <code>dependency-review</code>.</li>
+    </ul>
+    <p>Ruleset được setup trên GitHub, trong Settings → Rules → Rulesets, và có thể import từ file JSON.</p>
+  </div>
+</article>
+
+<!-- ============ 16 ============ -->
+<article class="slide" id="s16">
+  <div class="slide-head"><span class="no">16</span><span class="name">Chuyển phần 03</span><span class="part">03 · Chống lách</span><span class="chip">—</span></div>
+  <div class="slide-body">
+    <div class="title">03 · Chống lách<span>Agent lách luật bằng cách nào, và chặn từng cách ra sao.</span></div>
+  </div>
+</article>
+
+<!-- ============ 17 ============ -->
+<article class="slide" id="s17">
+  <div class="slide-head"><span class="no">17</span><span class="name">Tắt rule bằng comment</span><span class="part">03 · Chống lách</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Agent tắt rule bằng comment.</div>
+    <p>Lấy ESLint làm ví dụ cho cách lách thứ nhất: thêm comment tắt check.</p>
+
+    <p class="sub">Vấn đề</p>
+    <p>Agent viết hàm dùng kiểu <code>any</code>, và lint báo lỗi <code>Unexpected any</code> của rule <code>@typescript-eslint/no-explicit-any</code>.</p>
+<pre class="code">export function parsePrice(input: any) {
+  return Number(input);
+}
+<span class="err">✖ 1:35  Unexpected any. Specify a different type</span></pre>
+
+    <p class="sub">Agent</p>
+    <p>Thay vì sửa type, agent thêm một comment để tắt rule. Nếu không có gì ngăn, ESLint làm theo comment, lint hết báo lỗi, và <code>any</code> đi thẳng tới người review.</p>
+<pre class="code"><span class="add">+ /* eslint
++   @typescript-eslint/no-explicit-any: "off"
++ */</span>
+  export function parsePrice(input: any) {
+    return Number(input);
+  }</pre>
+
+    <p class="sub">Giải pháp</p>
+    <p>Cấu hình không cho tắt rule bằng comment: bật <code>linterOptions.noInlineConfig</code> trong <code>eslint.config.mjs</code>. Tùy chọn này khiến ESLint bỏ qua mọi comment dùng để đổi hoặc tắt rule ngay trong code. Rule vẫn báo lỗi ở chỗ dùng <code>any</code>, chính dòng comment cũng bị báo là không có tác dụng, và lint vẫn báo lỗi.</p>
+<pre class="code">// eslint.config.mjs
+{
+  linterOptions: {
+    noInlineConfig: true
+  }
+},</pre>
+    <p>Tương tự: semgrep dùng cờ <code>--disable-nosem</code> để bỏ qua comment <code>nosemgrep</code>, gitleaks dùng cờ <code>--ignore-gitleaks-allow</code> để bỏ qua comment <code>gitleaks:allow</code>.</p>
+    <p>Không tắt được bằng comment, agent còn một cách: sửa luôn file <code>eslint.config.mjs</code>. Đó là cách lách thứ hai.</p>
+  </div>
+</article>
+
+<!-- ============ 18 ============ -->
+<article class="slide" id="s18">
+  <div class="slide-head"><span class="no">18</span><span class="name">Sửa file cấu hình</span><span class="part">03 · Chống lách</span><span class="chip">1,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Agent sửa luôn file cấu hình.</div>
+
+    <p class="sub">Vấn đề</p>
+    <p>Comment tắt rule đã bị <code>noInlineConfig</code> chặn, lint vẫn báo lỗi.</p>
+
+    <p class="sub">Agent</p>
+    <p>Agent sửa chính file config để tắt lỗi, ví dụ xoá khối <code>noInlineConfig</code> trong <code>eslint.config.mjs</code>. Hoặc thêm file vào <code>.semgrepignore</code>, xoá một job khỏi <code>ci.yml</code>… Những thay đổi này không có comment nào để bắt.</p>
+<pre class="code">// eslint.config.mjs
+<span class="del">- {
+-   linterOptions: {
+-     noInlineConfig: true
+-   }
+- },</span></pre>
+
+    <p class="sub">Giải pháp</p>
+    <p><b>CODEOWNERS: file config phải có owner duyệt.</b> CODEOWNERS là file <code>.github/CODEOWNERS</code>, gán người sở hữu cho từng file hoặc thư mục. Khi PR thay đổi file đó, GitHub tự động yêu cầu owner review. Vì ruleset bật yêu cầu code owner approve, PR không thể merge nếu chưa có owner duyệt.</p>
+    <p>Các file nên gán owner là những file config, ví dụ <code>eslint.config.mjs</code>, <code>tsconfig.json</code>, <code>.semgrepignore</code>, <code>.github/</code>, <code>CLAUDE.md</code>. Đầy đủ hơn: config của lint, type, format, test, <code>package.json</code>, các file ignore của scanner, thư mục <code>.claude/</code>, <code>lefthook.yml</code>, <code>.github/</code>, <code>CLAUDE.md</code> và <code>AGENTS.md</code>.</p>
+    <p><b>PR sửa các file này: GitHub tự yêu cầu owner review, chưa duyệt thì không merge được.</b></p>
+    <p>Nên có ít nhất hai owner để duyệt chéo, vì GitHub không cho tác giả tự approve PR của mình.</p>
+  </div>
+</article>
+
+<!-- ============ 19 ============ -->
+<article class="slide" id="s19">
+  <div class="slide-head"><span class="no">19</span><span class="name">Q&amp;A</span><span class="part">Kết thúc</span><span class="chip">Tuỳ</span></div>
+  <div class="slide-body">
+    <div class="title">Hỏi đáp.</div>
+    <p>Phần trình bày đến đây là hết. Mọi người có câu hỏi gì không?</p>
+  </div>
+</article>
+
+<!-- ============ 20 ============ -->
+<article class="slide" id="s20">
+  <div class="slide-head"><span class="no">20</span><span class="name">Thank you</span><span class="part">Kết thúc</span><span class="chip">0,5 phút</span></div>
+  <div class="slide-body">
+    <div class="title">Thank you.</div>
+    <p>Cảm ơn mọi người đã lắng nghe.</p>
+  </div>
+</article>
+
+
+</main>
+</div>
+</body>
+</html>
