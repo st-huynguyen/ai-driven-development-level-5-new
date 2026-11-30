@@ -1,0 +1,28 @@
+# Layer 4 of docs/level-5-enforcement.md: files that set the rules of the game.
+# The main-protection ruleset requires a code owner's approval for any PR that changes them.
+# A line with several owners needs one approval from any of them, and an author cannot
+# approve their own PR, so with two owners each one reviews the other's changes.
+# Owners must have write access to the repo, or GitHub ignores them.
+
+# Lint, type, format and test config
+/eslint.config.mjs               @st-huynguyen @bd-huynguyen
+/tsconfig.json                   @st-huynguyen @bd-huynguyen
+/.prettierrc.json                @st-huynguyen @bd-huynguyen
+/.prettierignore                 @st-huynguyen @bd-huynguyen
+/vitest.config.mts               @st-huynguyen @bd-huynguyen
+/package.json                    @st-huynguyen @bd-huynguyen
+
+# Ignore files of the security scanners (files may not exist yet)
+/.semgrepignore                  @st-huynguyen @bd-huynguyen
+/.gitleaks.toml                  @st-huynguyen @bd-huynguyen
+/.gitleaksignore                 @st-huynguyen @bd-huynguyen
+
+# Agent hooks, git hooks, CI
+/.claude/                        @st-huynguyen @bd-huynguyen
+/lefthook.yml                    @st-huynguyen @bd-huynguyen
+/.github/                        @st-huynguyen @bd-huynguyen
+
+# Instructions that steer the agents, and the outline that is the source of truth
+/CLAUDE.md                       @st-huynguyen @bd-huynguyen
+/AGENTS.md                       @st-huynguyen @bd-huynguyen
+/docs/level-5-outline.html       @st-huynguyen @bd-huynguyen
