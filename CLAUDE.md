@@ -33,7 +33,7 @@ pnpm exec next typegen    # regenerate route types (PageProps/LayoutProps) witho
 
 `main` is protected by the `main-protection` ruleset, defined in `.github/rulesets/main-protection.json` and applied to GitHub by the owner (the file has no effect by itself; how to apply it is in `docs/level-5-enforcement.md`). Changes reach `main` only through a pull request with all 7 checks green and one approval from someone other than the last pusher; force push and deletion are blocked. If you rename or add a CI job, update `required_status_checks` in that JSON file in the same PR and say in the PR that the owner must re-apply the ruleset. `.github/CODEOWNERS` lists the files that set the rules (lint/type/format/test config, `package.json`, scanner ignore files, hooks, CI, agent instructions, the L5 outline); a PR that changes them needs a code owner's approval (`@st-huynguyen` or `@bd-huynguyen`, never the PR author), so call them out in the PR description and request that review. Never approve a PR or change the ruleset on someone's behalf.
 
-Tests for the agent hooks: `bash .claude/hooks/test-guards.sh`, `bash .claude/hooks/test-format-lint.sh`.
+Tests for the agent hooks: `bash .claude/hooks/test-guards.sh`. There is no `PostToolUse` hook, although the outline (slide 8) still describes one.
 
 The user's global pnpm config has `minimum-release-age` (21 days), so `pnpm add <pkg>@latest` resolves to the newest version at least 21 days old, not the true latest. Respect this; don't override it.
 
