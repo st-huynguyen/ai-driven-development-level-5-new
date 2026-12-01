@@ -38,11 +38,7 @@ Chặn những hành động không thể hoàn tác. Script kết thúc với `
 - File mẫu `.env.example`, `.env.sample`, `.env.template` không bị chặn. Logic nhận diện tên file env nằm ở `.claude/hooks/env-names.sh`
 - Test: `bash .claude/hooks/test-guards.sh`
 
-### `PostToolUse`: kiểm tra ngay sau khi agent vừa làm
-
-Chạy sau mỗi lần `Edit`/`MultiEdit`/`Write`, chỉ trên file vừa sửa: `prettier --write`, rồi `eslint --fix --max-warnings 0` (file JS/TS). Còn lỗi thì `exit 2`, agent đọc lỗi và sửa tiếp trong session. Không hoàn tác được thao tác.
-
-- Script: `.claude/hooks/format-lint.sh`. Test: `bash .claude/hooks/test-format-lint.sh`
+Repo không dùng hook `PostToolUse` (outline slide 8 vẫn nhắc tới nó). Format và lint được kiểm tra ở lớp 2 (`pre-commit`) và lớp 3 (job `lint`).
 
 ---
 
