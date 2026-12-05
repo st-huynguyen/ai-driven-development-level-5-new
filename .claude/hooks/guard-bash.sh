@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse guard for the Bash tool (layer 1, see docs/level-5-enforcement.md).
-# Blocks destructive commands and commands that touch env files (secrets).
+# Blocks destructive commands, commands that skip the git hooks, and commands that touch env files (secrets).
 # Reads the hook JSON on stdin. Exit 0 = allow, exit 2 = block (stderr is shown to the agent).
 set -uo pipefail
 
@@ -44,7 +44,30 @@ if grep -qE "${GIT}reset[[:space:]][^;&|]*--hard" <<<"$cmd"; then
   block "'git reset --hard' discards work and is not allowed. Use 'git stash' or ask the user."
 fi
 
-# 2. Commands that touch env files (templates are allowed).
+# 2. Commands that skip the git hooks (layer 2)
+# Quoted text with a space in it is an argument such as a commit message, not a flag: drop it.
+# Then drop the remaining quotes, since "--no-verify" is the same flag to the shell.
+unquoted="$(sed -E "s/'[^']*[[:space:]][^']*'//g; s/\"[^\"]*[[:space:]][^\"]*\"//g; s/[\"'\\\\]//g" <<<"$cmd")"
+hook_block() {
+  block "$1 skips the git hooks and is not allowed. Fix what the hooks report instead."
+}
+if grep -qE "${GIT}[^;&|]*--no-verify([[:space:]]|$)" <<<"$unquoted"; then
+  hook_block "--no-verify"
+fi
+# git commit -n is short for --no-verify (git push -n is a dry run and stays allowed).
+if grep -qE "${GIT}commit[[:space:]]+([^;&|]*[[:space:]])?-[a-zA-Z]*n[a-zA-Z]*([[:space:]]|$)" <<<"$unquoted"; then
+  hook_block "'git commit -n'"
+fi
+# LEFTHOOK=0 or LEFTHOOK=false turns lefthook off, before a command or exported.
+if grep -qE '(^|[^A-Za-z0-9_])LEFTHOOK=(0|false)([^A-Za-z0-9_]|$)' <<<"$unquoted"; then
+  hook_block "LEFTHOOK=0"
+fi
+# core.hooksPath points git at another hooks folder (git config, git -c). Keys are case-insensitive.
+if grep -qiE "${S}([^[:space:];&|]*/)?git[[:space:]][^;&|]*core\.hookspath" <<<"$unquoted"; then
+  hook_block "Changing core.hooksPath"
+fi
+
+# 3. Commands that touch env files (templates are allowed).
 # Split into words on shell punctuation, so ./.env, {.env.local,} and --env-file=.env each yield a word.
 split_words() { tr -s "[:space:];&|()<>=:{},\`" '\n'; }
 env_block() {

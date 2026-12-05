@@ -1,6 +1,6 @@
 # Level 5 · Enforcement: bốn lớp kiểm tra
 
-Nguồn sự thật là [`level-5-outline.html`](level-5-outline.html). Tài liệu này mô tả cách outline được hiện thực trong repo; khi hai bên lệch nhau, sửa code và tài liệu theo outline.
+Nguồn sự thật là [`wiki.html`](../wiki.html) ở thư mục gốc repo. Tài liệu này mô tả cách wiki được hiện thực trong repo; khi hai bên lệch nhau, sửa code và tài liệu theo wiki.
 
 Mục tiêu L5: chuyển quy tắc từ "ghi trong file hướng dẫn và hy vọng agent làm theo" sang "máy kiểm tra, không thể quên, không thể bỏ qua".
 
@@ -18,27 +18,49 @@ Mục tiêu L5: chuyển quy tắc từ "ghi trong file hướng dẫn và hy v�
 
 Lớp local phản hồi nhanh (giây), lớp server quyết định (phút). Các lớp bổ sung cho nhau chứ không thay thế nhau.
 
+### Thứ tự cài đặt
+
+Cài sai thứ tự có thể tự chặn chính mình, ví dụ bật ruleset khi CI chưa chạy thì mọi PR đều kẹt.
+
+1. Dọn code cũ: sửa hết lỗi lint, type, test; bỏ các comment tắt check; quét lịch sử commit bằng `gitleaks git`.
+2. Cài lớp 1.
+3. Cài lớp 2, lớp 3 và phần chống lách trong cùng một PR, CI chạy ngay trên PR đó.
+4. Merge PR khi CI xanh.
+5. Bật lớp 4 sau cùng.
+
 ---
 
 ## Lớp 1 · Agent hooks
 
 _Chạy trong session của agent._
 
-**Cấu hình:** `.claude/settings.json` → `hooks`.
+**Cấu hình:** `.claude/settings.json` → `permissions.deny` và `hooks`.
+
+### `permissions.deny`: rule có sẵn của Claude Code
+
+Mỗi lần agent dùng tool, Claude Code so với danh sách rule, khớp thì chặn, không cần script.
+
+- `Read(...)` cho `.env`, `.env.local`, `.env.*.local`, `.env.development`, `.env.production`, `.env.test`: chặn đọc file env. Chỉ liệt kê tên file thật, không dùng `.env.*`, để file mẫu `.env.example` vẫn đọc được
+- `Edit(.git/hooks/**)`, `Edit(**/lefthook-local.*)`: chặn sửa git hook cục bộ, vì thay đổi này tắt ngầm lớp 2 mà không hiện trong PR
 
 ### `PreToolUse`: chặn trước khi agent kịp làm
 
-Chặn những hành động không thể hoàn tác. Script kết thúc với `exit 2`: tool không được chạy, lý do bị chặn được gửi lại cho agent.
+Chặn những hành động không thể hoàn tác và những chỗ `permissions.deny` bỏ sót. Script kết thúc với `exit 2`: tool không được chạy, lý do bị chặn được gửi lại cho agent.
 
-| Nhóm                 | Ví dụ bị chặn                                    | Script                                             |
-| -------------------- | ------------------------------------------------ | -------------------------------------------------- |
-| Destructive commands | `rm -rf`, `git push --force`, `git reset --hard` | `.claude/hooks/guard-bash.sh` (`Bash`)             |
-| Đọc secret           | `cat .env`, tool `Read` hoặc `Grep` vào `.env*`  | `guard-bash.sh`, `guard-files.sh` (`Read`, `Grep`) |
+| Nhóm                 | Ví dụ bị chặn                                                                    | Script                                             |
+| -------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Destructive commands | `rm -rf`, `git push --force`, `git reset --hard`                                 | `.claude/hooks/guard-bash.sh` (`Bash`)             |
+| Bỏ qua git hook      | `--no-verify`, `git commit -n`, `LEFTHOOK=0`, `LEFTHOOK=false`, `core.hooksPath` | `guard-bash.sh` (`Bash`)                           |
+| Đọc secret           | `cat .env`, tool `Read` hoặc `Grep` vào `.env*`                                  | `guard-bash.sh`, `guard-files.sh` (`Read`, `Grep`) |
 
+- Lệnh gọi gián tiếp cũng bị chặn: qua `xargs`, `sudo`, `env`, `/bin/rm`, `git -C <dir>`
+- `--no-verify` hay `LEFTHOOK=0` nằm trong chuỗi có dấu cách (ví dụ commit message) không bị chặn. `git push -n` là chạy thử nên vẫn được phép
 - File mẫu `.env.example`, `.env.sample`, `.env.template` không bị chặn. Logic nhận diện tên file env nằm ở `.claude/hooks/env-names.sh`
 - Test: `bash .claude/hooks/test-guards.sh`
 
-Repo không dùng hook `PostToolUse` (outline slide 8 vẫn nhắc tới nó). Format và lint được kiểm tra ở lớp 2 (`pre-commit`) và lớp 3 (job `lint`).
+### `PostToolUse`
+
+Chạy sau khi tool đã chạy xong, nên chỉ kiểm tra được chứ không chặn được. Hiện chưa dùng, khai báo rỗng (`"PostToolUse": []`). Format và lint được kiểm tra ở lớp 2 (`pre-commit`) và lớp 3 (job `lint`).
 
 ---
 
@@ -122,4 +144,4 @@ GitHub không tự đọc file JSON, owner phải áp dụng. Không sửa rules
 
 ### Sửa file cấu hình
 
-Agent không tắt được rule bằng comment thì có thể sửa chính file config (xoá `noInlineConfig`, thêm `.semgrepignore`, xoá job khỏi `ci.yml`…). Những file này nằm trong `.github/CODEOWNERS`: config lint, type, format, test, `package.json`, file ignore của scanner, `.claude/`, `lefthook.yml`, `.github/`, `CLAUDE.md`, `AGENTS.md` và outline. Ruleset bắt code owner duyệt, nên PR sửa chúng không merge được khi owner chưa duyệt. Có hai owner (`@st-huynguyen`, `@bd-huynguyen`) để duyệt chéo, vì GitHub không cho tác giả tự approve PR của mình.
+Agent không tắt được rule bằng comment thì có thể sửa chính file config (xoá `noInlineConfig`, thêm `.semgrepignore`, xoá job khỏi `ci.yml`…). Những file này nằm trong `.github/CODEOWNERS`: config lint, type, format, test, `package.json`, file ignore của scanner, `.claude/`, `lefthook.yml`, `.github/`, `CLAUDE.md`, `AGENTS.md` và `wiki.html`. Ruleset bắt code owner duyệt, nên PR sửa chúng không merge được khi owner chưa duyệt. Có hai owner (`@st-huynguyen`, `@bd-huynguyen`) để duyệt chéo, vì GitHub không cho tác giả tự approve PR của mình.

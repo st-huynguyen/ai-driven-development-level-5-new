@@ -3,4 +3,4 @@ pnpm-lock.yaml
 # Managed by `next dev`, which re-writes its block.
 AGENTS.md
 # Source of truth for L5, kept byte for byte as written.
-docs/level-5-outline.html
+wiki.html

@@ -9,7 +9,7 @@
 /tsconfig.json                   @st-huynguyen @bd-huynguyen
 /.prettierrc.json                @st-huynguyen @bd-huynguyen
 /.prettierignore                 @st-huynguyen @bd-huynguyen
-/vitest.config.mts               @st-huynguyen @bd-huynguyen
+/vitest.config.*                 @st-huynguyen @bd-huynguyen
 /package.json                    @st-huynguyen @bd-huynguyen
 
 # Ignore files of the security scanners (files may not exist yet)
@@ -22,7 +22,7 @@
 /lefthook.yml                    @st-huynguyen @bd-huynguyen
 /.github/                        @st-huynguyen @bd-huynguyen
 
-# Instructions that steer the agents, and the outline that is the source of truth
+# Instructions that steer the agents, and the wiki that is the source of truth
 /CLAUDE.md                       @st-huynguyen @bd-huynguyen
 /AGENTS.md                       @st-huynguyen @bd-huynguyen
-/docs/level-5-outline.html       @st-huynguyen @bd-huynguyen
+/wiki.html                       @st-huynguyen @bd-huynguyen
