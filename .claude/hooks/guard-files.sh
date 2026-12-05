@@ -4,6 +4,12 @@
 # Exit 0 = allow, exit 2 = block (stderr is shown to the agent).
 set -uo pipefail
 
+# Without jq the input can't be read: block every read instead of letting them all through.
+command -v jq >/dev/null 2>&1 || {
+  echo "Blocked by .claude/hooks/guard-files.sh: jq is not installed, so this read can't be checked. Ask the user to install it: brew install jq" >&2
+  exit 2
+}
+
 . "$(dirname "$0")/env-names.sh"
 
 input="$(cat)"

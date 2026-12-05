@@ -137,6 +137,18 @@ file_case allow Read '{"file_path": "/repo/.env.example"}'
 file_case allow Read '{"file_path": "/repo/app/page.tsx"}'
 file_case allow Grep '{"pattern": "env", "path": "/repo/app", "glob": "*.tsx"}'
 
+echo "missing jq: both guards block"
+# PATH with no jq in it (and nothing else): the guards must block, not allow.
+for script in guard-bash.sh guard-files.sh; do
+  PATH=/nonexistent "$BASH" "$dir/$script" <<<'{"tool_input": {"command": "ls", "file_path": "/repo/app/page.tsx"}}' >/dev/null 2>&1
+  code=$?
+  if [ "$code" -eq 2 ]; then
+    pass=$((pass + 1)); printf '  ok    block %s without jq\n' "$script"
+  else
+    fail=$((fail + 1)); printf '  FAIL  expected block, got exit %s: %s without jq\n' "$code" "$script"
+  fi
+done
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

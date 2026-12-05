@@ -4,6 +4,12 @@
 # Reads the hook JSON on stdin. Exit 0 = allow, exit 2 = block (stderr is shown to the agent).
 set -uo pipefail
 
+# Without jq the input can't be read: block every command instead of letting them all through.
+command -v jq >/dev/null 2>&1 || {
+  echo "Blocked by .claude/hooks/guard-bash.sh: jq is not installed, so this command can't be checked. Ask the user to install it: brew install jq" >&2
+  exit 2
+}
+
 input="$(cat)"
 cmd="$(jq -r '.tool_input.command // empty' <<<"$input")"
 [ -z "$cmd" ] && exit 0

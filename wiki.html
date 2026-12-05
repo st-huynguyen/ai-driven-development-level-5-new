@@ -85,7 +85,7 @@
     <li>Remote repository khác (GitLab…): Thay GitHub Actions ở Lớp 3 và GitHub ruleset ở Lớp 4 bằng công cụ của nền tảng đó.</li>
     <li>Ngôn ngữ, framework khác: Thay các mục gắn pill (<span class="tag lang">TS</span>, <span class="tag fw">Next.js</span>…). Mục không gắn pill sao chép nguyên cho mọi dự án.</li>
   </ul>
-  <p class="text">Code trong tài liệu chỉ trích những phần tiêu biểu để minh hoạ. Cấu hình đầy đủ xem ở repo mẫu (link sẽ bổ sung sau).</p>
+  <p class="text">Code trong tài liệu chỉ trích những phần tiêu biểu để minh hoạ. Cấu hình đầy đủ xem ở repo mẫu: <a href="https://github.com/st-huynguyen/ai-driven-development-level-5-new">st-huynguyen/ai-driven-development-level-5-new</a>.</p>
 
   <h3>Các lớp kiểm tra</h3>
   <div class="tbl"><table style="min-width:0">
@@ -133,6 +133,8 @@
 }</pre>
 
   <h3>1.2. Claude Code hooks</h3>
+  <p class="text"><b>Cài đặt</b></p>
+  <p class="text">Script ở 1.2.1 dùng <b>jq</b> để đọc input của hook, nên máy local phải cài jq: <code>brew install jq</code>. Máy chưa cài jq thì script chặn mọi tool và báo cách cài, vì cho qua thì Lớp 1 mất tác dụng mà không ai biết.</p>
 
   <h4>1.2.1. PreToolUse</h4>
   <p class="text"><b>Claude Code</b> gọi script trước khi agent dùng tool:</p>
@@ -382,6 +384,8 @@ dependency-review:
     <div class="cl-card">
       <div class="cl-head"><span class="cl-num">1</span>Agent hooks</div>
       <ul class="check">
+        <li><label><input type="checkbox"> <span>Máy local đã cài <b>jq</b>.</span></label></li>
+        <li><label><input type="checkbox"> <span>Script PreToolUse chặn tool khi máy chưa cài jq.</span></label></li>
         <li><label><input type="checkbox"> <span><code>permissions.deny</code> chặn đọc file env, trừ file mẫu (<code>.env.example</code>).</span></label></li>
         <li><label><input type="checkbox"> <span><code>permissions.deny</code> chặn sửa git hook cục bộ.</span></label></li>
         <li><label><input type="checkbox"> <span>Hook PreToolUse cho <code>Bash</code> chặn lệnh xoá code, kể cả khi gọi gián tiếp.</span></label></li>
