@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse guard for the Read and Grep tools (layer 1, see docs/level-5-enforcement.md).
+# PreToolUse guard for the Read and Grep tools (layer 1, section 1.2.1 of docs/level-5-enforcement.md).
 # Blocks reading .env files (any case, or a glob for one), except templates.
 # Exit 0 = allow, exit 2 = block (stderr is shown to the agent).
 set -uo pipefail

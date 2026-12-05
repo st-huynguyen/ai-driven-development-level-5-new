@@ -1,4 +1,4 @@
-# Layer 3 of docs/level-5-enforcement.md (jobs 3a quality, 3b security).
+# Layer 3 of docs/level-5-enforcement.md (jobs 3.1 code quality, 3.2 security), as in wiki.html section 3.
 # Each job is its own status check, so layer 4 can require them one by one.
 # Actions are pinned to full commit SHAs (tag in the comment): semgrep rule
 # github-actions-mutable-action-tag fails on tag-only pins, since a tag can be moved.
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # 3a · Quality, whole repo
+  # 3.1 · Code quality, whole repo
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -47,7 +47,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm build
 
-  # 3b · Security
+  # 3.2 · Security
   gitleaks:
     runs-on: ubuntu-latest
     env:
