@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI-Driven Development Level 5 · Enforcement
 
-## Getting Started
+Sample Next.js project that implements AI-Driven Development Level 5: rules are enforced by tools (agent hooks, git hooks, CI, merge policy) instead of instructions the agent may forget.
 
-First, run the development server:
+[`wiki.html`](wiki.html) is the source of truth for the setup: what each layer must do and why. This README doesn't restate it; it only says where each section lives in the repo.
+
+| Wiki section     | Files                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1 · Agent hooks  | `.claude/settings.json`, `.claude/hooks/` (tests: `test-guards.sh`)                                               |
+| 2 · Git hooks    | `lefthook.yml`, `"prepare"` script in `package.json`                                                              |
+| 3 · CI gate      | `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`                                                    |
+| 4 · Merge policy | `.github/rulesets/main-protection.json` (applied by the owner, see below)                                         |
+| 5 · Anti-bypass  | `eslint.config.mjs`, `--disable-nosem` / `--ignore-gitleaks-allow` in CI and `lefthook.yml`, `.github/CODEOWNERS` |
+
+## Getting started
+
+Requirements:
+
+- Node.js, version in [`.nvmrc`](.nvmrc)
+- pnpm, version in `packageManager` of [`package.json`](package.json) (`corepack enable` picks it up). Don't use npm, yarn or bun.
+- gitleaks, used by the `pre-commit` hook: `brew install gitleaks`
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install   # also installs the git hooks (lefthook, via the "prepare" script)
+pnpm dev       # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Commands
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev           # dev server (Turbopack)
+pnpm build         # production build
+pnpm start         # serve the production build
+pnpm lint          # ESLint
+pnpm format        # Prettier, write fixes
+pnpm format:check  # Prettier, check only
+pnpm typecheck     # next typegen && tsc --noEmit
+pnpm test          # Vitest
+bash .claude/hooks/test-guards.sh   # tests for the agent hooks
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How changes reach `main`
 
-## Learn More
+Through a pull request only: the 7 CI checks (`lint`, `typecheck`, `test`, `build`, `gitleaks`, `semgrep`, `dependency-review`) must be green, and one person other than the last pusher must approve. Changes to the files listed in [`.github/CODEOWNERS`](.github/CODEOWNERS) also need a code owner's approval. Don't skip the git hooks: fix what they report.
 
-To learn more about Next.js, take a look at the following resources:
+## Applying the ruleset (owner only)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+GitHub doesn't read `.github/rulesets/main-protection.json` by itself: the owner applies it, and never changes the ruleset in the UI without updating the file.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- First time: Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, or `gh api -X POST repos/<owner>/<repo>/rulesets --input .github/rulesets/main-protection.json`
+- Update: `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input .github/rulesets/main-protection.json` (get `<id>` from `gh api repos/<owner>/<repo>/rulesets`)
+- When a PR renames or removes a required check, apply the new ruleset **before** merging that PR, or it waits forever for a check that no longer exists.

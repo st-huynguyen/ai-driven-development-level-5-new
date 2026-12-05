@@ -1,4 +1,4 @@
-# Layer 2 of docs/level-5-enforcement.md. Installed by `pnpm install` (the "prepare" script).
+# Layer 2 of wiki.html (2.1 pre-commit, 2.2 pre-push). Installed by `pnpm install` (the "prepare" script).
 # Jobs run one after another: prettier and eslint both rewrite the same files.
 
 pre-commit:
