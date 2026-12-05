@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse guard for the Bash tool (layer 1, section 1.2.1 of docs/level-5-enforcement.md).
+# PreToolUse guard for the Bash tool (wiki.html section 1.2.1).
 # Blocks destructive commands, commands that skip the git hooks, and commands that touch env files (secrets).
 # Reads the hook JSON on stdin. Exit 0 = allow, exit 2 = block (stderr is shown to the agent).
 set -uo pipefail

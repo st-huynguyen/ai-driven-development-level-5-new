@@ -1,4 +1,4 @@
-# Section 5.2 of docs/level-5-enforcement.md and wiki.html: files that set the rules of the game.
+# Section 5.2 of wiki.html: files that set the rules of the game.
 # The main-protection ruleset (section 4.1) requires a code owner's approval for any PR that changes them.
 # A line with several owners needs one approval from any of them, and an author cannot
 # approve their own PR, so with two owners each one reviews the other's changes.
