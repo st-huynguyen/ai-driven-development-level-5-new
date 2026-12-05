@@ -19,6 +19,7 @@ Requirements:
 - Node.js, version in [`.nvmrc`](.nvmrc)
 - pnpm, version in `packageManager` of [`package.json`](package.json) (`corepack enable` picks it up). Don't use npm, yarn or bun.
 - gitleaks, used by the `pre-commit` hook: `brew install gitleaks`
+- jq, used by the agent hooks in `.claude/hooks/` (they block every tool call without it): `brew install jq`
 
 ```bash
 pnpm install   # also installs the git hooks (lefthook, via the "prepare" script)
