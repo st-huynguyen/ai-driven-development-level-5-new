@@ -50,7 +50,7 @@ The user's global pnpm config has `minimum-release-age` (21 days), so `pnpm add 
 - **`cacheComponents: true`** — Cache Components model. Caching is opt-in via `"use cache"`; dynamic/uncached data must sit behind `<Suspense>` boundaries. See `node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`.
 - **`partialPrefetching: true`** (requires Cache Components) — `<Link>` prefetches a per-route App Shell instead of the full page; uncached data streams in after navigation. See `node_modules/next/dist/docs/01-app/02-guides/prefetching.md`.
 
-`PageProps<'/route'>` and `LayoutProps<'/route'>` are global, generated type helpers (no import) — used in `app/layout.tsx`. They are produced into `.next/types` by `next dev`/`next build`/`next typegen`.
+`PageProps<'/route'>` and `LayoutProps<'/route'>` are global, generated type helpers (no import) — `LayoutProps<'/'>` is used in `app/layout.tsx`; no page uses `PageProps` yet. They are produced into `.next/types` by `next dev`/`next build`/`next typegen`.
 
 ## Repo notes
 
